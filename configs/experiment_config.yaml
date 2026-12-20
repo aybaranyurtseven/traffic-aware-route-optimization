@@ -1,0 +1,88 @@
+# BIL539 Term Project — Dynamic Traffic-Aware Route Optimization
+# Master Experiment Configuration (v1.0 Reproducible Pipeline)
+
+project:
+  name: "Dynamic Traffic-Aware Route Optimization"
+  course: "BIL539 - Artificial Intelligence (ESTU, Fall 2026)"
+  author: "Aybaran Yurtseven"
+  seeds: [42, 123, 2026]
+
+data:
+  # Default points to local PeMS-BAY files; falls back to ./data/raw if copied/downloaded there
+  raw_dirs:
+    - "data/raw"
+    - "../../Fuzzy Neural Networks/finalReportAndPresentation/BIL577_Project/data"
+  speed_file: "pems-bay.h5"
+  meta_file: "pems-bay-meta.h5"
+  adj_file: "adj_mx_bay.pkl"
+  processed_dir: "data/processed"
+  mph_to_kmh: 1.60934
+  min_speed_kmh: 5.0
+  max_speed_kmh: 120.0
+  train_ratio: 0.70
+  val_ratio: 0.10
+  test_ratio: 0.20
+  horizons_steps: [1, 3, 6]   # 5 min, 15 min, 30 min (each step = 5 min)
+  primary_horizon_step: 3     # 15 min
+
+graph:
+  freeway_tortuosity: 1.08
+  interchange_tortuosity: 1.18
+  arterial_tortuosity: 1.30
+  arterial_radius_km: 1.80
+  arterial_max_neighbors: 3
+  free_flow_speeds_kmh:
+    freeway: 105.0
+    interchange: 80.0
+    arterial: 55.0
+  interchange_speed_factor: 0.85
+  arterial_speed_factor: 0.70
+  vmax_kmh: 120.0
+
+models:
+  lightgbm_v1:
+    n_estimators: 200
+    learning_rate: 0.10
+    max_depth: 6
+    num_leaves: 31
+    subsample: 0.8
+    colsample_bytree: 0.8
+    train_stride: 4           # ~2.96M sensor-time rows (~20-min stride) for fast tabular training
+  st_lightgbm:
+    n_estimators: 500
+    learning_rate: 0.05
+    max_depth: 8
+    num_leaves: 63
+    subsample: 0.85
+    colsample_bytree: 0.80
+    reg_alpha: 0.1
+    reg_lambda: 1.0
+    train_stride: 4
+  stgcn:
+    history_steps: 12         # 60 minutes (12 x 5 min)
+    cheb_k: 3
+    hidden_channels: 64
+    spatial_channels: 48
+    batch_size: 256
+    train_stride: 2           # Every 10 min (18,232 overlapping 60-min windows)
+    epochs: 28
+    patience: 6
+    learning_rate: 0.0025
+    weight_decay: 0.0001
+    huber_delta: 3.0          # km/h
+    dropout: 0.10
+  shock_comp:
+    beta_grid: [0.40, 0.55, 0.65, 0.75]
+    alpha_grid: [0.0, 0.15, 0.25, 0.35, 0.45, 0.55]
+    shock_only_threshold_kmh: [0.0, 3.0, 5.0]
+
+routing:
+  num_queries_val: 300
+  num_queries_test: 500
+  elliptical_gamma: 1.40
+  gamma_ablation: [1.15, 1.25, 1.40, 100.0]
+  distance_tiers_km:
+    short_max: 5.0
+    medium_max: 12.0          # Short <5km, Medium 5-12km, Long >12km (Silicon Valley span ~22km)
+  shock_drop_threshold_kmh: 20.0  # >20 km/h drop in 10 min on corridor sensors
+  spillover_concurrent_queries: 50

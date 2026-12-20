@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>BIL539 — Dynamic Traffic-Aware Route Optimization Live Demo</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: #0f172a; color: #f8fafc; height: 100vh; display: flex; flex-direction: column; }
+    header {
+      background: linear-gradient(90deg, #0f2942 0%, #1d4ed8 100%);
+      padding: 10px 18px; display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 1px solid #334155;
+    }
+    .title { font-size: 16px; font-weight: 700; }
+    .subtitle { font-size: 11.5px; color: #cbd5e1; }
+    .tabs {
+      display: flex; gap: 8px; padding: 8px 18px; background: #1e293b; border-bottom: 1px solid #334155;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      background: #0f172a; color: #cbd5e1; border: 1px solid #334155; border-radius: 8px;
+      padding: 7px 13px; cursor: pointer; font-size: 12.5px; font-weight: 600; transition: all 0.15s;
+    }
+    .tab-btn:hover { border-color: #38bdf8; color: #ffffff; }
+    .tab-btn.active { background: #0d9488; color: #ffffff; border-color: #2dd4bf; }
+    .badge {
+      margin-left: 6px; padding: 2px 6px; border-radius: 99px; font-size: 11px;
+      background: rgba(15, 23, 42, 0.45); color: #ccfbf1;
+    }
+    iframe { flex: 1; width: 100%; border: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <div class="title">Dynamic Traffic-Aware Route Optimization &mdash; Interactive Bay Area Demo</div>
+      <div class="subtitle">BIL539 Artificial Intelligence (EST&Uuml;) &bull; Aybaran Yurtseven &bull; PeMS-BAY (325 Sensors) + STGCN + Online Shock Comp. + Bidirectional A*</div>
+    </div>
+    <div style="font-size: 12px; color: #bae6fd;">Real Held-Out Test Split Trajectories</div>
+  </header>
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchMap('scenario_1_recurrent_peak.html', this)">Scenario 1: Morning Rush-Hour Bottleneck Detour <span class="badge">-46.9% Time</span></button><button class="tab-btn " onclick="switchMap('scenario_2_recurrent_peak.html', this)">Scenario 2: Evening Peak Highway Congestion Avoidance <span class="badge">-53.3% Time</span></button><button class="tab-btn " onclick="switchMap('scenario_3_non_recurrent_shock.html', this)">Scenario 3: Non-Recurrent Traffic Shock Recovery <span class="badge">-44.1% Time</span></button>
+  </div>
+  <iframe id="mapFrame" src="scenario_1_recurrent_peak.html"></iframe>
+  <script>
+    function switchMap(src, btn) {
+      document.getElementById('mapFrame').src = src;
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+  </script>
+</body>
+</html>
