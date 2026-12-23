@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>3-Route Navigation Comparison &mdash; Evening Peak Highway Congestion Avoidance</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.3/dist/leaflet.css" />
+  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.3/dist/leaflet.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; font-family: 'Segoe UI', system-ui, sans-serif; background: #0f172a; color: #f8fafc; overflow: hidden; }
+    .shell { display: flex; flex-direction: column; height: 100vh; }
+    .toolbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      padding: 7px 14px; background: #1e293b; border-bottom: 1px solid #334155; font-size: 12px;
+    }
+    .tb-group { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .legend-pill { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; color: #cbd5e1; }
+    .swatch { width: 14px; height: 4px; border-radius: 2px; display: inline-block; }
+    .btn-sm {
+      background: #0f172a; color: #e2e8f0; border: 1px solid #475569; border-radius: 6px;
+      padding: 4px 9px; font-size: 11.5px; cursor: pointer; text-decoration: none; font-weight: 600;
+    }
+    .btn-sm:hover, .btn-sm.active { border-color: #38bdf8; color: #ffffff; background: #0c4a6e; }
+    .grid {
+      flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+      padding: 8px; min-height: 0;
+    }
+    .card {
+      display: flex; flex-direction: column; background: #111827; border: 1px solid #334155;
+      border-radius: 10px; overflow: hidden; min-height: 0;
+    }
+    .card-head {
+      padding: 9px 12px; background: #1e293b; border-bottom: 1px solid #334155;
+      border-top: 4px solid #38bdf8;
+    }
+    .head-top { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
+    .head-title { font-size: 13.5px; font-weight: 700; color: #ffffff; }
+    .head-sub { font-size: 10.5px; color: #94a3b8; }
+    .kpi-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      margin-top: 5px; font-size: 11.5px; color: #cbd5e1; flex-wrap: wrap;
+    }
+    .time-big { font-size: 15px; font-weight: 800; color: #ffffff; }
+    .pill {
+      padding: 1px 6px; border-radius: 99px; font-size: 10.5px; font-weight: 700;
+      display: inline-block;
+    }
+    .pill-save { background: rgba(16,185,129,0.2); color: #34d399; border: 1px solid rgba(52,211,153,0.4); }
+    .pill-base { background: rgba(220,38,38,0.2); color: #fca5a5; border: 1px solid rgba(248,113,113,0.4); }
+    .map-box { flex: 1.35; min-height: 220px; width: 100%; position: relative; }
+    .itin-wrap {
+      flex: 1; min-height: 150px; overflow-y: auto; background: #0f172a;
+      border-top: 1px solid #334155; padding: 6px 8px;
+    }
+    .itin-title {
+      font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.06em; color: #94a3b8;
+      margin-bottom: 5px; display: flex; justify-content: space-between;
+    }
+    .step-row {
+      display: grid; grid-template-columns: 36px 1fr auto; align-items: center; gap: 7px;
+      padding: 5px 7px; border-radius: 6px; margin-bottom: 4px; cursor: pointer;
+      background: #1e293b; border-left: 3px solid #10b981; transition: background 0.12s;
+      font-size: 11px;
+    }
+    .step-row:hover { background: #26354d; }
+    .step-row.jam { border-left-color: #dc2626; background: rgba(127, 29, 29, 0.25); }
+    .step-row.slow { border-left-color: #f59e0b; }
+    .step-num {
+      font-weight: 800; color: #e2e8f0; text-align: center; font-size: 10.5px;
+      background: #0f172a; border-radius: 5px; padding: 2px 3px;
+    }
+    .step-road { font-weight: 600; color: #f8fafc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .step-meta { font-size: 10px; color: #94a3b8; margin-top: 1px; }
+    .step-right { text-align: right; white-space: nowrap; }
+    .spd-tag { font-weight: 700; font-size: 11px; }
+    .tag-jam { background: #dc2626; color: #fff; padding: 0 4px; border-radius: 3px; font-size: 9px; margin-left: 4px; }
+    .tag-detour { background: #0d9488; color: #fff; padding: 0 4px; border-radius: 3px; font-size: 9px; margin-left: 4px; }
+    .stop-icon {
+      border-radius: 50%; color: #fff; font-weight: 800; font-size: 10px;
+      display: flex; align-items: center; justify-content: center;
+      border: 2px solid #ffffff; box-shadow: 0 1px 4px rgba(0,0,0,0.45);
+    }
+  </style>
+</head>
+<body>
+<div class="shell">
+  <div class="toolbar">
+    <div class="tb-group">
+      <b style="color:#38bdf8;">Evening Peak Highway Congestion Avoidance</b>
+      <span style="color:#94a3b8;">2017-06-15 16:35:00 &bull; Geodesic 7.81 km</span>
+    </div>
+    <div class="tb-group">
+      <span class="legend-pill"><span class="swatch" style="background:#10b981;"></span>&ge;75 km/h Free Flow</span>
+      <span class="legend-pill"><span class="swatch" style="background:#f59e0b;"></span>45&ndash;74 km/h Slowdown</span>
+      <span class="legend-pill"><span class="swatch" style="background:#dc2626;"></span>&lt;45 km/h Jam</span>
+    </div>
+    <div class="tb-group">
+      <button class="btn-sm active" id="bm-topo" onclick="setBasemap('topo')">Topo</button>
+      <button class="btn-sm" id="bm-gray" onclick="setBasemap('gray')">Light Gray</button>
+      <button class="btn-sm" id="bm-sat" onclick="setBasemap('sat')">Satellite</button>
+      <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;color:#cbd5e1;">
+        <input type="checkbox" id="syncToggle" checked /> Sync Maps
+      </label>
+      <button class="btn-sm" onclick="resetViews()">Reset Zoom</button>
+      <a class="btn-sm" href="https://www.google.com/maps/dir/?api=1&origin=37.419186,-121.962831&destination=37.368669,-121.901336&travelmode=driving" target="_blank" rel="noopener">Google Maps &#8599;</a>
+    </div>
+  </div>
+  <div class="grid" id="grid"></div>
+</div>
+<script>
+const DATA = {"title":"Evening Peak Highway Congestion Avoidance","timestamp":"2017-06-15 16:35:00","haversine_km":7.81,"bounds":[[37.360668999999994,-121.97483100000001],[37.432833,-121.88933600000001]],"routes":[{"id":"e01","title":"E-01 Static Dijkstra","subtitle":"Baseline (Traffic-Blind)","accent":"#dc2626","realized_sec":1343.0,"realized_min":22.4,"distance_km":11.55,"nodes_expanded":89,"runtime_ms":0.11,"saved_sec":0.0,"saved_pct":0.0,"stops":[{"idx":0,"label":"A","node":30,"sensor_id":400201,"fwy":"Fwy 237-W","name":"N FIRST STREET","lat":37.419185999999996,"lon":-121.96283100000001,"obs_kmh":106.4,"pred_kmh":105.7,"is_detour":false},{"idx":1,"label":"1","node":79,"sensor_id":400567,"fwy":"Fwy 237-E","name":"N First St","lat":37.418931,"lon":-121.96282099999999,"obs_kmh":43.6,"pred_kmh":43.4,"is_detour":false},{"idx":2,"label":"2","node":120,"sensor_id":400873,"fwy":"Fwy 237-E","name":"ZANKER RD","lat":37.420927,"lon":-121.93673999999999,"obs_kmh":68.2,"pred_kmh":67.8,"is_detour":false},{"idx":3,"label":"3","node":320,"sensor_id":413845,"fwy":"Fwy 237-W","name":"McCarthy Blvd rm-w-diag","lat":37.422887,"lon":-121.925747,"obs_kmh":95.3,"pred_kmh":93.6,"is_detour":false},{"idx":4,"label":"4","node":199,"sensor_id":402119,"fwy":"Fwy 880-S","name":"Calaveras Blvd/EB 237","lat":37.421182,"lon":-121.91503600000001,"obs_kmh":22.7,"pred_kmh":24.5,"is_detour":false},{"idx":5,"label":"5","node":201,"sensor_id":402121,"fwy":"Fwy 880-S","name":"Brokaw Rd rm-s-diag","lat":37.380274,"lon":-121.90406100000001,"obs_kmh":22.2,"pred_kmh":22.7,"is_detour":false},{"idx":6,"label":"B","node":134,"sensor_id":400971,"fwy":"Fwy 880-S","name":"Old Bayshore Hwy","lat":37.368669,"lon":-121.90133600000001,"obs_kmh":32.3,"pred_kmh":32.8,"is_detour":false}],"segments":[{"step":1,"u":30,"v":79,"from_lat":37.419185999999996,"from_lon":-121.96283100000001,"to_lat":37.418931,"to_lon":-121.96282099999999,"from_fwy":"Fwy 237-W","to_fwy":"Fwy 237-E","from_sensor":400201,"to_sensor":400567,"to_name":"N First St","etype":"Arterial","dist_km":0.18,"speed_kmh":52.5,"seg_sec":12.2,"cum_sec":12.2,"is_detour":false,"is_jam":false},{"step":2,"u":79,"v":120,"from_lat":37.418931,"from_lon":-121.96282099999999,"to_lat":37.420927,"to_lon":-121.93673999999999,"from_fwy":"Fwy 237-E","to_fwy":"Fwy 237-E","from_sensor":400567,"to_sensor":400873,"to_name":"ZANKER RD","etype":"Freeway","dist_km":2.5,"speed_kmh":55.9,"seg_sec":160.9,"cum_sec":173.1,"is_detour":false,"is_jam":false},{"step":3,"u":120,"v":320,"from_lat":37.420927,"from_lon":-121.93673999999999,"to_lat":37.422887,"to_lon":-121.925747,"from_fwy":"Fwy 237-E","to_fwy":"Fwy 237-W","from_sensor":400873,"to_sensor":413845,"to_name":"McCarthy Blvd rm-w-diag","etype":"Interchange","dist_km":1.17,"speed_kmh":69.5,"seg_sec":60.8,"cum_sec":233.9,"is_detour":false,"is_jam":false},{"step":4,"u":320,"v":199,"from_lat":37.422887,"from_lon":-121.925747,"to_lat":37.421182,"to_lon":-121.91503600000001,"from_fwy":"Fwy 237-W","to_fwy":"Fwy 880-S","from_sensor":413845,"to_sensor":402119,"to_name":"Calaveras Blvd/EB 237","etype":"Arterial","dist_km":1.25,"speed_kmh":41.3,"seg_sec":109.3,"cum_sec":343.3,"is_detour":false,"is_jam":true},{"step":5,"u":199,"v":201,"from_lat":37.421182,"from_lon":-121.91503600000001,"to_lat":37.380274,"to_lon":-121.90406100000001,"from_fwy":"Fwy 880-S","to_fwy":"Fwy 880-S","from_sensor":402119,"to_sensor":402121,"to_name":"Brokaw Rd rm-s-diag","etype":"Freeway","dist_km":5.02,"speed_kmh":21.2,"seg_sec":851.2,"cum_sec":1194.5,"is_detour":false,"is_jam":true},{"step":6,"u":201,"v":134,"from_lat":37.380274,"from_lon":-121.90406100000001,"to_lat":37.368669,"to_lon":-121.90133600000001,"from_fwy":"Fwy 880-S","to_fwy":"Fwy 880-S","from_sensor":402121,"to_sensor":400971,"to_name":"Old Bayshore Hwy","etype":"Freeway","dist_km":1.42,"speed_kmh":34.4,"seg_sec":148.5,"cum_sec":1343.0,"is_detour":false,"is_jam":true}]},{"id":"e02","title":"E-02 Historical Mean A*","subtitle":"Time-of-Day Average","accent":"#d97706","realized_sec":663.8,"realized_min":11.1,"distance_km":12.34,"nodes_expanded":54,"runtime_ms":0.08,"saved_sec":679.2,"saved_pct":50.6,"stops":[{"idx":0,"label":"A","node":30,"sensor_id":400201,"fwy":"Fwy 237-W","name":"N FIRST STREET","lat":37.419185999999996,"lon":-121.96283100000001,"obs_kmh":106.4,"pred_kmh":105.7,"is_detour":false},{"idx":1,"label":"1","node":64,"sensor_id":400449,"fwy":"Fwy 237-W","name":"N First St","lat":37.419452,"lon":-121.95549799999999,"obs_kmh":94.1,"pred_kmh":92.7,"is_detour":true},{"idx":2,"label":"2","node":23,"sensor_id":400158,"fwy":"Fwy 237-W","name":"Zanker Rd RM-E-Diag","lat":37.421059,"lon":-121.93678,"obs_kmh":87.7,"pred_kmh":83.2,"is_detour":true},{"idx":3,"label":"3","node":120,"sensor_id":400873,"fwy":"Fwy 237-E","name":"ZANKER RD","lat":37.420927,"lon":-121.93673999999999,"obs_kmh":68.2,"pred_kmh":67.8,"is_detour":false},{"idx":4,"label":"4","node":320,"sensor_id":413845,"fwy":"Fwy 237-W","name":"McCarthy Blvd rm-w-diag","lat":37.422887,"lon":-121.925747,"obs_kmh":95.3,"pred_kmh":93.6,"is_detour":false},{"idx":5,"label":"5","node":199,"sensor_id":402119,"fwy":"Fwy 880-S","name":"Calaveras Blvd/EB 237","lat":37.421182,"lon":-121.91503600000001,"obs_kmh":22.7,"pred_kmh":24.5,"is_detour":false},{"idx":6,"label":"6","node":210,"sensor_id":402289,"fwy":"Fwy 880-S","name":"4A5324 loc 95","lat":37.419106,"lon":-121.914308,"obs_kmh":46.2,"pred_kmh":46.3,"is_detour":true},{"idx":7,"label":"7","node":209,"sensor_id":402288,"fwy":"Fwy 880-N","name":"4A5324 loc 95","lat":37.419153,"lon":-121.914103,"obs_kmh":102.7,"pred_kmh":102.7,"is_detour":true},{"idx":8,"label":"8","node":204,"sensor_id":402283,"fwy":"Fwy 880-N","name":"4A5324 loc 92","lat":37.391595,"lon":-121.90650600000001,"obs_kmh":99.1,"pred_kmh":99.5,"is_detour":true},{"idx":9,"label":"9","node":202,"sensor_id":402281,"fwy":"Fwy 880-N","name":"4A5324 loc 91","lat":37.38449,"lon":-121.904845,"obs_kmh":98.8,"pred_kmh":99.2,"is_detour":true},{"idx":10,"label":"10","node":203,"sensor_id":402282,"fwy":"Fwy 880-S","name":"4A5324 loc 91","lat":37.384485,"lon":-121.90504399999999,"obs_kmh":35.2,"pred_kmh":34.6,"is_detour":true},{"idx":11,"label":"11","node":158,"sensor_id":401541,"fwy":"Fwy 880-N","name":"GISH RD","lat":37.370203000000004,"lon":-121.90151399999999,"obs_kmh":99.6,"pred_kmh":100.0,"is_detour":true},{"idx":12,"label":"B","node":134,"sensor_id":400971,"fwy":"Fwy 880-S","name":"Old Bayshore Hwy","lat":37.368669,"lon":-121.90133600000001,"obs_kmh":32.3,"pred_kmh":32.8,"is_detour":false}],"segments":[{"step":1,"u":30,"v":64,"from_lat":37.419185999999996,"from_lon":-121.96283100000001,"to_lat":37.419452,"to_lon":-121.95549799999999,"from_fwy":"Fwy 237-W","to_fwy":"Fwy 237-W","from_sensor":400201,"to_sensor":400449,"to_name":"N First St","etype":"Arterial","dist_km":0.84,"speed_kmh":55.0,"seg_sec":55.2,"cum_sec":55.2,"is_detour":true,"is_jam":false},{"step":2,"u":64,"v":23,"from_lat":37.419452,"from_lon":-121.95549799999999,"to_lat":37.421059,"to_lon":-121.93678,"from_fwy":"Fwy 237-W","to_fwy":"Fwy 237-W","from_sensor":400449,"to_sensor":400158,"to_name":"Zanker Rd RM-E-Diag","etype":"Freeway","dist_km":1.8,"speed_kmh":90.9,"seg_sec":71.1,"cum_sec":126.3,"is_detour":true,"is_jam":false},{"step":3,"u":23,"v":120,"from_lat":37.421059,"from_lon":-121.93678,"to_lat":37.420927,"to_lon":-121.93673999999999,"from_fwy":"Fwy 237-W","to_fwy":"Fwy 237-E","from_sensor":400158,"to_sensor":400873,"to_name":"ZANKER RD","etype":"Arterial","dist_km":0.17,"speed_kmh":54.6,"seg_sec":10.9,"cum_sec":137.1,"is_detour":false,"is_jam":false},{"step":4,"u":120,"v":320,"from_lat":37.420927,"from_lon":-121.93673999999999,"to_lat":37.422887,"to_lon":-121.925747,"from_fwy":"Fwy 237-E","to_fwy":"Fwy 237-W","from_sensor":400873,"to_sensor":413845,"to_name":"McCarthy Blvd rm-w-diag","etype":"Interchange","dist_km":1.17,"speed_kmh":69.5,"seg_sec":60.8,"cum_sec":198.0,"is_detour":false,"is_jam":false},{"step":5,"u":320,"v":199,"from_lat":37.422887,"from_lon":-121.925747,"to_lat":37.421182,"to_lon":-121.91503600000001,"from_fwy":"Fwy 237-W","to_fwy":"Fwy 880-S","from_sensor":413845,"to_sensor":402119,"to_name":"Calaveras Blvd/EB 237","etype":"Arterial","dist_km":1.25,"speed_kmh":41.3,"seg_sec":109.3,"cum_sec":307.3,"is_detour":false,"is_jam":true},{"step":6,"u":199,"v":210,"from_lat":37.421182,"from_lon":-121.91503600000001,"to_lat":37.419106,"to_lon":-121.914308,"from_fwy":"Fwy 880-S","to_fwy":"Fwy 880-S","from_sensor":402119,"to_sensor":402289,"to_name":"4A5324 loc 95","etype":"Freeway","dist_km":0.29,"speed_kmh":32.1,"seg_sec":32.5,"cum_sec":339.8,"is_detour":true,"is_jam":true},{"step":7,"u":210,"v":209,"from_lat":37.419106,"from_lon":-121.914308,"to_lat":37.419153,"to_lon":-121.914103,"from_fwy":"Fwy 880-S","to_fwy":"Fwy 880-N","from_sensor":402289,"to_sensor":402288,"to_name":"4A5324 loc 95","etype":"Arterial","dist_km":0.17,"speed_kmh":51.2,"seg_sec":11.9,"cum_sec":351.7,"is_detour":true,"is_jam":false},{"step":8,"u":209,"v":204,"from_lat":37.419153,"from_lon":-121.914103,"to_lat":37.391595,"to_lon":-121.90650600000001,"from_fwy":"Fwy 880-N","to_fwy":"Fwy 880-N","from_sensor":402288,"to_sensor":402283,"to_name":"4A5324 loc 92","etype":"Freeway","dist_km":3.39,"speed_kmh":99.8,"seg_sec":122.2,"cum_sec":473.9,"is_detour":true,"is_jam":false},{"step":9,"u":204,"v":202,"from_lat":37.391595,"from_lon":-121.90650600000001,"to_lat":37.38449,"to_lon":-121.904845,"from_fwy":"Fwy 880-N","to_fwy":"Fwy 880-N","from_sensor":402283,"to_sensor":402281,"to_name":"4A5324 loc 91","etype":"Freeway","dist_km":0.87,"speed_kmh":98.6,"seg_sec":31.7,"cum_sec":505.6,"is_detour":true,"is_jam":false},{"step":10,"u":202,"v":203,"from_lat":37.38449,"from_lon":-121.904845,"to_lat":37.384485,"to_lon":-121.90504399999999,"from_fwy":"Fwy 880-N","to_fwy":"Fwy 880-S","from_sensor":402281,"to_sensor":402282,"to_name":"4A5324 loc 91","etype":"Arterial","dist_km":0.17,"speed_kmh":46.0,"seg_sec":13.1,"cum_sec":518.7,"is_detour":true,"is_jam":false},{"step":11,"u":203,"v":158,"from_lat":37.384485,"from_lon":-121.90504399999999,"to_lat":37.370203000000004,"to_lon":-121.90151399999999,"from_fwy":"Fwy 880-S","to_fwy":"Fwy 880-N","from_sensor":402282,"to_sensor":401541,"to_name":"GISH RD","etype":"Interchange","dist_km":1.91,"speed_kmh":56.6,"seg_sec":121.5,"cum_sec":640.2,"is_detour":true,"is_jam":false},{"step":12,"u":158,"v":134,"from_lat":37.370203000000004,"from_lon":-121.90151399999999,"to_lat":37.368669,"to_lon":-121.90133600000001,"from_fwy":"Fwy 880-N","to_fwy":"Fwy 880-S","from_sensor":401541,"to_sensor":400971,"to_name":"Old Bayshore Hwy","etype":"Arterial","dist_km":0.32,"speed_kmh":49.1,"seg_sec":23.6,"cum_sec":663.8,"is_detour":false,"is_jam":false}]},{"id":"e07","title":"E-07 Proposed (STGCN + Bi-A*)","subtitle":"Live Spatiotemporal Forecast","accent":"#0d9488","realized_sec":626.8,"realized_min":10.4,"distance_km":12.63,"nodes_expanded":34,"runtime_ms":0.08,"saved_sec":716.2,"saved_pct":53.3,"stops":[{"idx":0,"label":"A","node":30,"sensor_id":400201,"fwy":"Fwy 237-W","name":"N FIRST STREET","lat":37.419185999999996,"lon":-121.96283100000001,"obs_kmh":106.4,"pred_kmh":105.7,"is_detour":false},{"idx":1,"label":"1","node":64,"sensor_id":400449,"fwy":"Fwy 237-W","name":"N First St","lat":37.419452,"lon":-121.95549799999999,"obs_kmh":94.1,"pred_kmh":92.7,"is_detour":true},{"idx":2,"label":"2","node":23,"sensor_id":400158,"fwy":"Fwy 237-W","name":"Zanker Rd RM-E-Diag","lat":37.421059,"lon":-121.93678,"obs_kmh":87.7,"pred_kmh":83.2,"is_detour":true},{"idx":3,"label":"3","node":120,"sensor_id":400873,"fwy":"Fwy 237-E","name":"ZANKER RD","lat":37.420927,"lon":-121.93673999999999,"obs_kmh":68.2,"pred_kmh":67.8,"is_detour":false},{"idx":4,"label":"4","node":320,"sensor_id":413845,"fwy":"Fwy 237-W","name":"McCarthy Blvd rm-w-diag","lat":37.422887,"lon":-121.925747,"obs_kmh":95.3,"pred_kmh":93.6,"is_detour":false},{"idx":5,"label":"5","node":153,"sensor_id":401464,"fwy":"Fwy 880-N","name":"EB 237 rm-n-loop","lat":37.424833,"lon":-121.916049,"obs_kmh":98.5,"pred_kmh":97.7,"is_detour":true},{"idx":6,"label":"6","node":319,"sensor_id":413026,"fwy":"Fwy 880-N","name":"Calaveras Blvd/EB 237","lat":37.421232,"lon":-121.91480800000001,"obs_kmh":100.4,"pred_kmh":100.2,"is_detour":true},{"idx":7,"label":"7","node":209,"sensor_id":402288,"fwy":"Fwy 880-N","name":"4A5324 loc 95","lat":37.419153,"lon":-121.914103,"obs_kmh":102.7,"pred_kmh":102.7,"is_detour":true},{"idx":8,"label":"8","node":202,"sensor_id":402281,"fwy":"Fwy 880-N","name":"4A5324 loc 91","lat":37.38449,"lon":-121.904845,"obs_kmh":98.8,"pred_kmh":99.2,"is_detour":true},{"idx":9,"label":"9","node":203,"sensor_id":402282,"fwy":"Fwy 880-S","name":"4A5324 loc 91","lat":37.384485,"lon":-121.90504399999999,"obs_kmh":35.2,"pred_kmh":34.6,"is_detour":true},{"idx":10,"label":"10","node":158,"sensor_id":401541,"fwy":"Fwy 880-N","name":"GISH RD","lat":37.370203000000004,"lon":-121.90151399999999,"obs_kmh":99.6,"pred_kmh":100.0,"is_detour":true},{"idx":11,"label":"B","node":134,"sensor_id":400971,"fwy":"Fwy 880-S","name":"Old Bayshore Hwy","lat":37.368669,"lon":-121.90133600000001,"obs_kmh":32.3,"pred_kmh":32.8,"is_detour":false}],"segments":[{"step":1,"u":30,"v":64,"from_lat":37.419185999999996,"from_lon":-121.96283100000001,"to_lat":37.419452,"to_lon":-121.95549799999999,"from_fwy":"Fwy 237-W","to_fwy":"Fwy 237-W","from_sensor":400201,"to_sensor":400449,"to_name":"N First St","etype":"Arterial","dist_km":0.84,"speed_kmh":55.0,"seg_sec":55.2,"cum_sec":55.2,"is_detour":true,"is_jam":false},{"step":2,"u":64,"v":23,"from_lat":37.419452,"from_lon":-121.95549799999999,"to_lat":37.421059,"to_lon":-121.93678,"from_fwy":"Fwy 237-W","to_fwy":"Fwy 237-W","from_sensor":400449,"to_sensor":400158,"to_name":"Zanker Rd RM-E-Diag","etype":"Freeway","dist_km":1.8,"speed_kmh":90.9,"seg_sec":71.1,"cum_sec":126.3,"is_detour":true,"is_jam":false},{"step":3,"u":23,"v":120,"from_lat":37.421059,"from_lon":-121.93678,"to_lat":37.420927,"to_lon":-121.93673999999999,"from_fwy":"Fwy 237-W","to_fwy":"Fwy 237-E","from_sensor":400158,"to_sensor":400873,"to_name":"ZANKER RD","etype":"Arterial","dist_km":0.17,"speed_kmh":54.6,"seg_sec":10.9,"cum_sec":137.1,"is_detour":false,"is_jam":false},{"step":4,"u":120,"v":320,"from_lat":37.420927,"from_lon":-121.93673999999999,"to_lat":37.422887,"to_lon":-121.925747,"from_fwy":"Fwy 237-E","to_fwy":"Fwy 237-W","from_sensor":400873,"to_sensor":413845,"to_name":"McCarthy Blvd rm-w-diag","etype":"Interchange","dist_km":1.17,"speed_kmh":69.5,"seg_sec":60.8,"cum_sec":198.0,"is_detour":false,"is_jam":false},{"step":5,"u":320,"v":153,"from_lat":37.422887,"from_lon":-121.925747,"to_lat":37.424833,"to_lon":-121.916049,"from_fwy":"Fwy 237-W","to_fwy":"Fwy 880-N","from_sensor":413845,"to_sensor":401464,"to_name":"EB 237 rm-n-loop","etype":"Arterial","dist_km":1.15,"speed_kmh":55.0,"seg_sec":75.2,"cum_sec":273.1,"is_detour":true,"is_jam":false},{"step":6,"u":153,"v":319,"from_lat":37.424833,"from_lon":-121.916049,"to_lat":37.421232,"to_lon":-121.91480800000001,"from_fwy":"Fwy 880-N","to_fwy":"Fwy 880-N","from_sensor":401464,"to_sensor":413026,"to_name":"Calaveras Blvd/EB 237","etype":"Freeway","dist_km":0.47,"speed_kmh":99.5,"seg_sec":16.8,"cum_sec":290.0,"is_detour":true,"is_jam":false},{"step":7,"u":319,"v":209,"from_lat":37.421232,"from_lon":-121.91480800000001,"to_lat":37.419153,"to_lon":-121.914103,"from_fwy":"Fwy 880-N","to_fwy":"Fwy 880-N","from_sensor":413026,"to_sensor":402288,"to_name":"4A5324 loc 95","etype":"Arterial","dist_km":0.39,"speed_kmh":55.0,"seg_sec":25.5,"cum_sec":315.5,"is_detour":true,"is_jam":false},{"step":8,"u":209,"v":202,"from_lat":37.419153,"from_lon":-121.914103,"to_lat":37.38449,"to_lon":-121.904845,"from_fwy":"Fwy 880-N","to_fwy":"Fwy 880-N","from_sensor":402288,"to_sensor":402281,"to_name":"4A5324 loc 91","etype":"Freeway","dist_km":4.26,"speed_kmh":100.0,"seg_sec":153.2,"cum_sec":468.6,"is_detour":true,"is_jam":false},{"step":9,"u":202,"v":203,"from_lat":37.38449,"from_lon":-121.904845,"to_lat":37.384485,"to_lon":-121.90504399999999,"from_fwy":"Fwy 880-N","to_fwy":"Fwy 880-S","from_sensor":402281,"to_sensor":402282,"to_name":"4A5324 loc 91","etype":"Arterial","dist_km":0.17,"speed_kmh":46.0,"seg_sec":13.1,"cum_sec":481.7,"is_detour":true,"is_jam":false},{"step":10,"u":203,"v":158,"from_lat":37.384485,"from_lon":-121.90504399999999,"to_lat":37.370203000000004,"to_lon":-121.90151399999999,"from_fwy":"Fwy 880-S","to_fwy":"Fwy 880-N","from_sensor":402282,"to_sensor":401541,"to_name":"GISH RD","etype":"Interchange","dist_km":1.91,"speed_kmh":56.6,"seg_sec":121.5,"cum_sec":603.3,"is_detour":true,"is_jam":false},{"step":11,"u":158,"v":134,"from_lat":37.370203000000004,"from_lon":-121.90151399999999,"to_lat":37.368669,"to_lon":-121.90133600000001,"from_fwy":"Fwy 880-N","to_fwy":"Fwy 880-S","from_sensor":401541,"to_sensor":400971,"to_name":"Old Bayshore Hwy","etype":"Arterial","dist_km":0.32,"speed_kmh":49.1,"seg_sec":23.6,"cum_sec":626.8,"is_detour":false,"is_jam":false}]}],"sensors":[[37.36408,-121.90115,112.8],[37.2533,-121.94544,39.3],[37.35909,-121.90654,84.2],[37.29495,-121.87311,90.4],[37.3634,-121.90223,89.2],[37.25579,-121.87548,104.0],[37.33502,-121.93552,30.4],[37.25048,-121.90774,84.7],[37.32029,-121.89028,60.0],[37.38576,-121.97749,17.4],[37.2563,-121.95556,27.8],[37.32926,-122.01205,27.2],[37.25559,-121.87471,63.2],[37.41499,-121.91269,59.7],[37.41805,-121.97238,103.5],[37.27901,-122.01061,40.1],[37.29505,-121.93887,104.3],[37.41931,-121.95548,44.7],[37.36271,-121.88943,94.5],[37.36614,-121.90113,91.6],[37.34221,-121.9263,80.1],[37.25066,-121.91248,110.2],[37.4118,-122.07796,94.3],[37.42106,-121.93678,87.7],[37.34839,-121.86059,108.3],[37.39117,-121.99552,107.2],[37.37626,-121.93971,39.6],[37.40369,-122.06976,105.4],[37.27687,-121.8637,102.0],[37.30313,-122.03453,90.1],[37.41919,-121.96283,106.4],[37.38136,-121.96211,39.1],[37.31996,-122.04903,16.4],[37.25919,-121.96713,98.0],[37.29361,-121.9379,98.0],[37.2754,-122.0047,105.3],[37.37724,-121.94359,111.4],[37.32501,-121.89298,87.9],[37.41326,-121.91232,17.1],[37.25818,-121.95385,98.0],[37.38655,-121.97946,105.3],[37.34296,-121.92572,99.1],[37.29172,-121.8718,90.4],[37.31346,-121.8862,91.6],[37.25565,-121.85808,106.2],[37.40991,-121.99594,95.3],[37.26656,-121.94869,103.5],[37.26198,-121.85848,98.7],[37.31638,-121.97205,38.5],[37.42036,-121.93915,62.3],[37.29305,-121.93786,103.0],[37.39863,-122.0268,92.9],[37.25062,-121.92821,107.8],[37.34891,-121.91783,75.6],[37.38312,-121.9675,105.7],[37.38482,-121.97425,15.3],[37.36438,-121.90269,28.8],[37.34241,-121.85454,105.3],[37.31794,-121.9773,102.8],[37.29183,-121.87184,104.4],[37.31942,-121.99317,36.5],[37.40315,-122.04746,42.8],[37.27169,-121.94704,98.7],[37.35373,-121.86583,102.0],[37.41945,-121.9555,94.1],[37.27676,-121.86366,105.4],[37.25478,-121.87892,91.6],[37.25803,-121.96221,102.7],[37.36244,-121.90321,86.7],[37.25423,-121.94922,103.5],[37.33107,-122.01493,105.3],[37.29893,-122.02981,99.1],[37.34766,-121.91997,86.3],[37.3346,-121.93629,96.6],[37.25526,-121.85256,27.7],[37.38889,-122.06883,81.3],[37.40013,-122.03363,95.0],[37.32484,-122.00289,101.4],[37.32512,-121.89306,106.4],[37.41893,-121.96282,43.6],[37.40317,-122.02694,47.8],[37.27521,-122.0049,35.1],[37.37683,-121.94254,31.7],[37.25532,-121.85576,38.5],[37.39076,-121.99491,17.2],[37.30302,-122.0348,58.1],[37.25174,-121.95812,100.3],[37.29749,-121.87412,102.8],[37.30346,-121.87814,89.2],[37.34144,-121.8493,102.2],[37.35512,-121.86697,105.3],[37.32997,-122.01342,46.5],[37.32001,-122.04876,106.1],[37.40846,-122.00271,103.2],[37.25941,-121.96697,108.0],[37.25518,-121.87682,71.8],[37.25135,-121.93409,38.8],[37.34128,-121.9277,100.9],[37.25158,-121.93405,101.7],[37.31679,-121.95351,102.8],[37.25621,-121.95536,100.1],[37.25042,-121.91247,84.7],[37.3343,-121.93671,100.6],[37.39899,-122.02837,93.5],[37.25075,-121.90776,105.1],[37.37463,-121.93106,110.2],[37.25045,-121.92823,35.1],[37.39192,-121.99808,111.2],[37.25549,-121.95554,26.6],[37.39042,-121.99372,26.6],[37.32793,-121.87614,103.6],[37.33609,-121.84844,99.8],[37.25572,-121.95538,108.1],[37.33446,-122.03533,23.2],[37.2988,-122.03007,29.6],[37.2546,-121.95677,39.9],[37.30336,-121.87807,85.6],[37.26185,-121.85921,104.8],[37.37181,-121.91655,109.4],[37.40367,-122.06995,100.1],[37.42093,-121.93674,68.2],[37.38096,-121.96074,24.5],[37.39507,-122.01052,96.4],[37.25782,-121.96237,81.3],[37.37267,-121.92209,111.2],[37.3204,-121.89031,112.3],[37.36364,-121.89954,60.7],[37.254,-121.94936,20.1],[37.32515,-121.94068,99.9],[37.27923,-122.01035,99.1],[37.32724,-121.88076,101.5],[37.37668,-121.94075,104.4],[37.36331,-121.89359,102.2],[37.40975,-121.99593,38.6],[37.36867,-121.90134,32.3],[37.4178,-121.97229,39.1],[37.31338,-121.88611,61.0],[37.35093,-121.86238,108.8],[37.4205,-121.9392,85.0],[37.26672,-121.85922,99.8],[37.26666,-121.85921,99.3],[37.31676,-121.92319,39.4],[37.31698,-121.92321,107.2],[37.2912,-122.02339,104.4],[37.29105,-122.02364,35.4],[37.31509,-121.9145,53.9],[37.4017,-122.03288,101.9],[37.31663,-121.95244,70.7],[37.33788,-121.85467,104.8],[37.31684,-121.95243,93.7],[37.33823,-121.85458,87.9],[37.35683,-121.9088,98.7],[37.27952,-121.86478,86.7],[37.42483,-121.91605,98.5],[37.42749,-121.91696,99.5],[37.25535,-121.85898,31.2],[37.41268,-122.07954,102.7],[37.40751,-122.06528,100.6],[37.3702,-121.90151,99.6],[37.25566,-121.85898,100.6],[37.35753,-121.90788,104.3],[37.27963,-121.86484,99.3],[37.2874,-121.86962,95.9],[37.2873,-121.86955,89.2],[37.31892,-121.94031,105.4],[37.3356,-121.85892,95.1],[37.33488,-121.86007,91.2],[37.33452,-121.8601,77.9],[37.32592,-121.88399,100.3],[37.32565,-121.88395,38.6],[37.37116,-121.92689,104.4],[37.37127,-121.92692,103.5],[37.33267,-122.06063,107.3],[37.33248,-122.06062,88.2],[37.34345,-121.85554,110.7],[37.34329,-121.8558,100.9],[37.33526,-121.84803,91.4],[37.33528,-121.84766,103.6],[37.412,-122.07845,77.2],[37.40728,-122.06515,70.5],[37.41134,-122.07683,94.8],[37.32259,-121.89786,106.1],[37.32236,-121.8978,34.8],[37.40951,-122.07173,81.1],[37.27031,-121.86108,97.0],[37.27021,-121.861,95.6],[37.38552,-121.97587,107.2],[37.39641,-122.01572,109.0],[37.3986,-122.02569,106.9],[37.40418,-122.05107,102.4],[37.32895,-121.89564,106.9],[37.3364,-121.89756,91.1],[37.33714,-121.89774,85.6],[37.33748,-121.89785,109.0],[37.35665,-122.0624,99.9],[37.35662,-122.06262,56.3],[37.32137,-121.89957,55.0],[37.3443,-121.90212,81.1],[37.34441,-121.90218,91.7],[37.42118,-121.91504,22.7],[37.39923,-121.90851,18.5],[37.38027,-121.90406,22.2],[37.38449,-121.90484,98.8],[37.38448,-121.90504,35.2],[37.3916,-121.90651,99.1],[37.39156,-121.90671,61.5],[37.3987,-121.90817,80.0],[37.40582,-121.90984,63.7],[37.40578,-121.91007,41.7],[37.41915,-121.9141,102.7],[37.41911,-121.91431,46.2],[37.32973,-121.8421,100.1],[37.32959,-121.84236,94.5],[37.33655,-121.84888,101.7],[37.359,-121.87198,99.3],[37.3588,-121.87209,100.7],[37.3681,-121.90788,104.4],[37.36786,-121.90797,31.9],[37.38854,-121.98648,102.4],[37.38837,-121.98654,45.2],[37.39395,-122.00527,108.6],[37.39375,-122.00533,73.9],[37.39592,-122.01344,104.6],[37.39661,-122.01752,96.1],[37.40547,-122.05592,97.8],[37.40534,-122.05634,58.6],[37.34952,-121.91728,100.6],[37.34923,-121.91769,94.5],[37.27027,-121.94735,100.7],[37.32848,-121.87084,78.2],[37.32872,-121.8708,107.2],[37.32781,-121.8749,75.6],[37.32592,-121.88331,49.2],[37.32402,-121.89067,59.4],[37.32243,-121.89764,74.5],[37.31484,-121.91365,32.2],[37.31677,-121.92155,52.9],[37.29603,-121.93913,104.1],[37.26552,-121.98154,104.4],[37.32659,-122.05085,103.6],[37.26531,-121.98169,94.0],[37.27263,-121.86254,95.8],[37.28477,-121.86771,99.9],[37.30911,-121.8826,93.2],[37.30901,-121.88252,69.7],[37.27266,-121.86256,103.3],[37.38259,-121.96562,111.0],[37.40207,-122.04163,102.0],[37.39573,-122.01349,95.9],[37.40189,-122.04168,72.6],[37.40676,-122.00954,54.4],[37.40694,-122.00957,68.4],[37.33361,-122.04963,84.2],[37.36469,-121.90299,113.3],[37.36517,-121.90155,76.4],[37.2627,-121.85853,103.8],[37.28467,-121.86763,96.1],[37.31697,-121.92448,101.4],[37.42727,-121.88444,107.0],[37.42074,-121.88209,106.2],[37.41607,-121.88075,111.0],[37.39806,-121.87521,105.9],[37.39151,-121.87038,106.4],[37.38547,-121.86384,105.6],[37.40777,-121.87823,104.4],[37.34402,-121.84537,99.1],[37.34174,-121.84837,97.7],[37.34201,-121.84798,106.2],[37.40088,-121.8761,95.6],[37.35852,-121.84027,96.4],[37.36022,-121.84129,97.7],[37.36861,-121.84661,103.2],[37.37279,-121.85084,99.9],[37.37968,-121.85778,100.6],[37.4274,-121.88485,24.9],[37.42088,-121.88242,28.6],[37.39161,-121.8708,35.2],[37.38314,-121.86168,63.1],[37.4127,-121.88002,25.4],[37.40792,-121.87854,26.7],[37.34419,-121.84556,87.4],[37.39821,-121.87554,31.5],[37.36061,-121.84179,76.4],[37.3661,-121.8451,77.7],[37.3729,-121.85125,82.7],[37.37979,-121.85819,73.2],[37.33365,-122.05685,100.7],[37.39642,-122.06866,103.0],[37.38371,-122.06811,101.2],[37.37722,-122.06754,95.3],[37.33543,-122.05834,101.4],[37.40731,-122.06957,102.4],[37.37321,-122.06737,91.6],[37.36315,-122.06271,81.9],[37.35309,-122.0609,101.4],[37.35157,-122.06029,100.4],[37.34471,-122.05977,102.7],[37.37909,-122.0676,93.7],[37.3315,-122.05469,108.3],[37.38427,-122.06841,52.1],[37.37706,-122.06781,48.9],[37.40715,-122.07006,70.7],[37.37319,-122.06765,44.4],[37.36311,-122.06301,55.4],[37.35153,-122.06052,48.3],[37.37937,-122.06787,60.7],[37.33357,-122.05701,98.3],[37.34471,-122.05999,69.0],[37.33763,-122.05972,79.5],[37.39512,-122.06861,99.5],[37.31746,-121.93879,97.2],[37.31711,-121.94151,34.6],[37.32182,-121.94043,104.9],[37.32515,-121.94086,97.7],[37.34845,-121.90725,107.0],[37.36257,-121.91749,108.0],[37.36674,-121.92163,105.3],[37.36247,-121.91742,108.1],[37.36666,-121.92152,104.8],[37.42123,-121.91481,100.4],[37.42289,-121.92575,95.3],[37.32161,-121.89964,106.7],[37.32464,-121.8886,102.0],[37.32307,-121.89654,108.1],[37.31505,-121.9135,104.1]]};
+const BASEMAPS = {
+  topo: {
+    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',
+    attr: 'Tiles &copy; Esri'
+  },
+  gray: {
+    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+    attr: 'Tiles &copy; Esri'
+  },
+  sat: {
+    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+    attr: 'Tiles &copy; Esri'
+  }
+};
+
+function spdColor(s) {
+  if (s < 45) return '#dc2626';
+  if (s < 75) return '#f59e0b';
+  return '#10b981';
+}
+
+const maps = [];
+const tileLayers = [];
+let syncing = false;
+
+function buildPanel(rt) {
+  const grid = document.getElementById('grid');
+  const card = document.createElement('div');
+  card.className = 'card';
+
+  const pillHtml = rt.id === 'e01'
+    ? '<span class="pill pill-base">Static Baseline</span>'
+    : `<span class="pill pill-save">-${rt.saved_sec}s (-${rt.saved_pct}%)</span>`;
+
+  card.innerHTML = `
+    <div class="card-head" style="border-top-color:${rt.accent};">
+      <div class="head-top">
+        <span class="head-title">${rt.title}</span>
+        <span class="head-sub">${rt.subtitle}</span>
+      </div>
+      <div class="kpi-row">
+        <span><span class="time-big">${rt.realized_sec}s</span> <span style="color:#94a3b8;">(${rt.realized_min} min)</span></span>
+        ${pillHtml}
+      </div>
+      <div class="kpi-row" style="font-size:11px;color:#94a3b8;margin-top:3px;">
+        <span>Dist: <b style="color:#e2e8f0;">${rt.distance_km} km</b></span>
+        <span>Stops: <b style="color:#e2e8f0;">${rt.stops.length}</b></span>
+        <span>Expanded: <b style="color:#e2e8f0;">${rt.nodes_expanded} nodes</b></span>
+        <span>Query: <b style="color:#e2e8f0;">${rt.runtime_ms} ms</b></span>
+      </div>
+    </div>
+    <div class="map-box" id="map-${rt.id}"></div>
+    <div class="itin-wrap">
+      <div class="itin-title">
+        <span>Step-by-Step Navigation (${rt.segments.length} segments)</span>
+        <span>Click step to zoom</span>
+      </div>
+      <div id="itin-${rt.id}"></div>
+    </div>
+  `;
+  grid.appendChild(card);
+
+  const m = L.map('map-' + rt.id, { zoomControl: true, preferCanvas: true });
+  const tl = L.tileLayer(BASEMAPS.topo.url, { attribution: BASEMAPS.topo.attr, maxZoom: 18 }).addTo(m);
+  maps.push(m);
+  tileLayers.push(tl);
+
+  // Subtle background congestion network
+  DATA.sensors.forEach(s => {
+    L.circleMarker([s[0], s[1]], {
+      radius: s[2] < 45 ? 3.5 : 2.0,
+      color: spdColor(s[2]),
+      fillColor: spdColor(s[2]),
+      fillOpacity: s[2] < 45 ? 0.55 : 0.22,
+      weight: 0
+    }).addTo(m);
+  });
+
+  // Traffic-colored route segments
+  const segLines = [];
+  rt.segments.forEach(seg => {
+    const pts = [[seg.from_lat, seg.from_lon], [seg.to_lat, seg.to_lon]];
+    const col = spdColor(seg.speed_kmh);
+    L.polyline(pts, { color: '#0f172a', weight: 9, opacity: 0.45 }).addTo(m);
+    const pl = L.polyline(pts, { color: col, weight: 5.5, opacity: 0.96 }).addTo(m);
+    pl.bindPopup(
+      `<b>Step #${seg.step}: ${seg.from_fwy} &rarr; ${seg.to_fwy}</b><br>` +
+      `To: ${seg.to_name} (Sensor ${seg.to_sensor})<br>` +
+      `Type: ${seg.etype} &bull; Length: <b>${seg.dist_km} km</b><br>` +
+      `Realized Speed: <b style="color:${col};">${seg.speed_kmh} km/h</b><br>` +
+      `Segment Time: <b>+${seg.seg_sec}s</b> (Cumulative: ${seg.cum_sec}s)`
+    );
+    segLines.push(pl);
+  });
+
+  // Numbered stop markers
+  rt.stops.forEach(st => {
+    const isEnd = (st.label === 'A' || st.label === 'B');
+    const bg = st.label === 'A' ? '#2563eb' : (st.label === 'B' ? '#15803d' : spdColor(st.obs_kmh));
+    const sz = isEnd ? 24 : 18;
+    const icon = L.divIcon({
+      className: '',
+      html: `<div class="stop-icon" style="width:${sz}px;height:${sz}px;background:${bg};">${st.label}</div>`,
+      iconSize: [sz, sz],
+      iconAnchor: [sz/2, sz/2]
+    });
+    L.marker([st.lat, st.lon], { icon, zIndexOffset: isEnd ? 1000 : 100 }).addTo(m).bindTooltip(
+      `<b>Stop ${st.label} &bull; Sensor ${st.sensor_id}</b> (${st.fwy})<br>` +
+      `${st.name}<br>` +
+      `Observed: <b>${st.obs_kmh} km/h</b> &bull; STGCN Pred: <b>${st.pred_kmh} km/h</b>`
+    );
+  });
+
+  m.fitBounds(DATA.bounds, { padding: [18, 18] });
+
+  // Sync pan/zoom across all 3 maps
+  m.on('moveend zoomend', () => {
+    if (syncing || !document.getElementById('syncToggle').checked) return;
+    syncing = true;
+    const c = m.getCenter();
+    const z = m.getZoom();
+    maps.forEach(other => {
+      if (other !== m) other.setView(c, z, { animate: false });
+    });
+    syncing = false;
+  });
+
+  // Build step-by-step itinerary rows
+  const itin = document.getElementById('itin-' + rt.id);
+  rt.segments.forEach((seg, idx) => {
+    const row = document.createElement('div');
+    const cls = seg.is_jam ? 'jam' : (seg.speed_kmh < 75 ? 'slow' : '');
+    row.className = 'step-row ' + cls;
+    const col = spdColor(seg.speed_kmh);
+    const badges = (seg.is_jam ? '<span class="tag-jam">JAM</span>' : '')
+                 + (seg.is_detour ? '<span class="tag-detour">DETOUR</span>' : '');
+    row.innerHTML = `
+      <div class="step-num">${seg.step}</div>
+      <div style="min-width:0;">
+        <div class="step-road">${seg.from_fwy} &rarr; ${seg.to_fwy}${badges}</div>
+        <div class="step-meta">${seg.to_name} &bull; ${seg.etype} &bull; ${seg.dist_km} km</div>
+      </div>
+      <div class="step-right">
+        <div class="spd-tag" style="color:${col};">${seg.speed_kmh} km/h</div>
+        <div class="step-meta">+${seg.seg_sec}s (&Sigma; ${seg.cum_sec}s)</div>
+      </div>
+    `;
+    row.onclick = () => {
+      const midLat = 0.5 * (seg.from_lat + seg.to_lat);
+      const midLon = 0.5 * (seg.from_lon + seg.to_lon);
+      m.setView([midLat, midLon], 14, { animate: true });
+      segLines[idx].openPopup([midLat, midLon]);
+    };
+    itin.appendChild(row);
+  });
+}
+
+function setBasemap(key) {
+  const cfg = BASEMAPS[key];
+  maps.forEach((m, i) => {
+    m.removeLayer(tileLayers[i]);
+    tileLayers[i] = L.tileLayer(cfg.url, { attribution: cfg.attr, maxZoom: 18 }).addTo(m);
+  });
+  ['topo', 'gray', 'sat'].forEach(k => {
+    document.getElementById('bm-' + k).classList.toggle('active', k === key);
+  });
+}
+
+function resetViews() {
+  syncing = true;
+  maps.forEach(m => m.fitBounds(DATA.bounds, { padding: [18, 18] }));
+  syncing = false;
+}
+
+DATA.routes.forEach(buildPanel);
+</script>
+</body>
+</html>

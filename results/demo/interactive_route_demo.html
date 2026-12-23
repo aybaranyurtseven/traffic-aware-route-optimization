@@ -9,14 +9,23 @@
     header {
       background: linear-gradient(90deg, #0f2942 0%, #1d4ed8 100%);
       padding: 10px 18px; display: flex; align-items: center; justify-content: space-between;
-      border-bottom: 1px solid #334155;
+      border-bottom: 1px solid #334155; gap: 12px; flex-wrap: wrap;
     }
     .title { font-size: 16px; font-weight: 700; }
     .subtitle { font-size: 11.5px; color: #cbd5e1; }
-    .tabs {
-      display: flex; gap: 8px; padding: 8px 18px; background: #1e293b; border-bottom: 1px solid #334155;
-      flex-wrap: wrap;
+    .tabs-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 8px 18px; background: #1e293b; border-bottom: 1px solid #334155; flex-wrap: wrap;
     }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+    .mode-switch {
+      display: inline-flex; background: #0f172a; border: 1px solid #475569; border-radius: 8px; padding: 2px;
+    }
+    .mode-btn {
+      background: transparent; color: #cbd5e1; border: none; border-radius: 6px;
+      padding: 5px 11px; cursor: pointer; font-size: 12px; font-weight: 700; transition: all 0.15s;
+    }
+    .mode-btn.active { background: #2563eb; color: #ffffff; }
     .tab-btn {
       background: #0f172a; color: #cbd5e1; border: 1px solid #334155; border-radius: 8px;
       padding: 7px 13px; cursor: pointer; font-size: 12.5px; font-weight: 600; transition: all 0.15s;
@@ -38,15 +47,34 @@
     </div>
     <div style="font-size: 12px; color: #bae6fd;">Real Held-Out Test Split Trajectories</div>
   </header>
-  <div class="tabs">
-    <button class="tab-btn active" onclick="switchMap('scenario_1_recurrent_peak.html', this)">Scenario 1: Morning Rush-Hour Bottleneck Detour <span class="badge">-46.9% Time</span></button><button class="tab-btn " onclick="switchMap('scenario_2_recurrent_peak.html', this)">Scenario 2: Evening Peak Highway Congestion Avoidance <span class="badge">-53.3% Time</span></button><button class="tab-btn " onclick="switchMap('scenario_3_non_recurrent_shock.html', this)">Scenario 3: Non-Recurrent Traffic Shock Recovery <span class="badge">-44.1% Time</span></button>
+  <div class="tabs-bar">
+    <div class="tabs">
+      <button class="tab-btn active" onclick="selectScenario(0, this)">Scenario 1: Morning Rush-Hour Bottleneck Detour <span class="badge">-46.9% Time</span></button><button class="tab-btn " onclick="selectScenario(1, this)">Scenario 2: Evening Peak Highway Congestion Avoidance <span class="badge">-53.3% Time</span></button><button class="tab-btn " onclick="selectScenario(2, this)">Scenario 3: Non-Recurrent Traffic Shock Recovery <span class="badge">-44.1% Time</span></button><button class="tab-btn " onclick="selectScenario(3, this)">Scenario 4: Macro Detour: I-880 -> SR-237/85 (11.4 km) <span class="badge">-32.0% Time</span></button><button class="tab-btn " onclick="selectScenario(4, this)">Scenario 5: Macro Detour: I-280 -> SR-85/87 (7.0 km) <span class="badge">-34.0% Time</span></button>
+    </div>
+    <div class="mode-switch">
+      <button class="mode-btn active" id="mode-overlay" onclick="selectMode('overlay')">Overlay Map</button>
+      <button class="mode-btn" id="mode-nav" onclick="selectMode('nav')">3-Route Navigation View</button>
+    </div>
   </div>
   <iframe id="mapFrame" src="scenario_1_recurrent_peak.html"></iframe>
   <script>
-    function switchMap(src, btn) {
-      document.getElementById('mapFrame').src = src;
+    const SCENARIOS = [{"overlay": "scenario_1_recurrent_peak.html", "nav": "scenario_1_nav.html"}, {"overlay": "scenario_2_recurrent_peak.html", "nav": "scenario_2_nav.html"}, {"overlay": "scenario_3_non_recurrent_shock.html", "nav": "scenario_3_nav.html"}, {"overlay": "scenario_4_macro_detour.html", "nav": "scenario_4_nav.html"}, {"overlay": "scenario_5_macro_detour.html", "nav": "scenario_5_nav.html"}];
+    let curIdx = 0;
+    let curMode = 'overlay';
+    function refreshFrame() {
+      document.getElementById('mapFrame').src = SCENARIOS[curIdx][curMode];
+    }
+    function selectScenario(idx, btn) {
+      curIdx = idx;
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
+      refreshFrame();
+    }
+    function selectMode(mode) {
+      curMode = mode;
+      document.getElementById('mode-overlay').classList.toggle('active', mode === 'overlay');
+      document.getElementById('mode-nav').classList.toggle('active', mode === 'nav');
+      refreshFrame();
     }
   </script>
 </body>

@@ -1,0 +1,3 @@
+# Mark generated HTML demo maps and figures as generated so GitHub reports Python as the primary language
+results/** linguist-generated=true
+*.html linguist-generated=true
